@@ -2,22 +2,37 @@ if status is-interactive
     # Commands to run in interactive sessions can go here
 end
 
-fish_add_path (brew --prefix openssh)/bin
-fish_add_path (brew --prefix make)/libexec/gnubin
-fish_add_path (brew --prefix gnu-sed)/libexec/gnubin
-fish_add_path (brew --prefix jq)/bin
-fish_add_path (brew --prefix findutils)/libexec/gnubin
-fish_add_path (brew --prefix coreutils)/libexec/gnubin
-fish_add_path (brew --prefix grep)/libexec/gnubin
-fish_add_path (brew --prefix kubernetes-cli)/bin
+if test (uname) = Darwin
+    fish_add_path (brew --prefix openssh)/bin
+    fish_add_path (brew --prefix make)/libexec/gnubin
+    fish_add_path (brew --prefix gnu-sed)/libexec/gnubin
+    fish_add_path (brew --prefix jq)/bin
+    fish_add_path (brew --prefix findutils)/libexec/gnubin
+    fish_add_path (brew --prefix coreutils)/libexec/gnubin
+    fish_add_path (brew --prefix grep)/libexec/gnubin
+    fish_add_path (brew --prefix kubernetes-cli)/bin
+
+    # assh
+    alias ssh="assh wrapper ssh --"
+else if test -x /home/linuxbrew/.linuxbrew/bin/brew
+    /home/linuxbrew/.linuxbrew/bin/brew shellenv fish | source
+    # The Mac's dev.frezbo.storm-dev-agent LaunchAgent forwards the YubiKey
+    # ssh-agent here; Rex sessions are not children of an ssh login.
+    set -gx SSH_AUTH_SOCK ~/.ssh/agent.sock
+    # Rootless podman stands in for dockerd; DOCKER_HOST, unlike a docker
+    # context, is honored by every Docker API client (talosctl, testcontainers).
+    set -gx DOCKER_HOST unix:///run/user/(id -u)/podman/podman.sock
+    set -gx BUILDX_BUILDER storm
+    # No browser here; gh prints URLs to open on the Mac.
+    set -gx GH_BROWSER echo
+end
 fish_add_path ~/go/bin
-# must stay ahead of the real claude binary
-fish_add_path ~/.local/share/claude-shim
+fish_add_path ~/.local/bin
+# must stay ahead of the real claude binary; Linux brew shellenv prepends
+# its bin to PATH, ahead of fish_user_paths, so move the shim explicitly.
+fish_add_path --move --path ~/.local/share/claude-shim
 
 starship init fish | source
-
-# assh
-alias ssh="assh wrapper ssh --"
 
 # kubie aliases
 alias kx="kubie ctx"
@@ -106,6 +121,42 @@ talosctl completion fish | source
 
 # 1password plugins
 set -gx OP_PLUGIN_ALIASES_SOURCED 1
-function fly --wraps fly
-    op plugin run -- fly $argv
+# No op CLI on Linux; there fly authenticates with its own `fly auth login`.
+if command -q op
+    function fly --wraps fly
+        op plugin run -- fly $argv
+    end
+end
+
+# gh ff (gh alias) merges on GitHub; this wrapper then moves to the base branch,
+# pulls it from the PR's own repo and drops the local head branch or worktree.
+# shortcut: assumes the local branch is named like the PR head, true for wt and gh pr checkout of own branches.
+function gh --wraps gh
+    if test "$argv[1]" != ff
+        command gh $argv
+        return
+    end
+
+    set -l pr (command gh pr view $argv[2..] --json baseRefName,headRefName -q '.baseRefName, .headRefName'); or return
+    set -l base $pr[1]
+    set -l head $pr[2]
+    command gh $argv; or return
+
+    set -l nwo (command gh repo view --json nameWithOwner -q .nameWithOwner); or return
+    set -l remote (git remote -v | string match -r '^(\S+)\s+\S*[:/]'(string escape --style=regex $nwo)'(?:\.git)? \(fetch\)$')[2]
+    if test -z "$remote"
+        echo "gh ff: no git remote points at $nwo, skipping local cleanup" >&2
+        return 1
+    end
+
+    set -l main_tree (git worktree list --porcelain | string replace -rf '^worktree ' '')[1]
+    set -l main_branch (git -C $main_tree branch --show-current)
+    if test "$main_branch" != "$head"; and git worktree list --porcelain | string match -q "branch refs/heads/$head"
+        wt switch $base; and git pull --ff-only $remote $base; and wt remove $head
+    else
+        git switch $base; and git pull --ff-only $remote $base; or return
+        if git show-ref -q --verify refs/heads/$head
+            git branch -d $head
+        end
+    end
 end

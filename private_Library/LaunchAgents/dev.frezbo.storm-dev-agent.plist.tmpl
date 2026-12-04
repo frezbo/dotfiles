@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>dev.frezbo.storm-dev-agent</string>
+	<!-- Forwards the YubiKey gpg-agent and storm-dev-sk-agent to storm-dev
+	     (see storm-dev-agent in ~/.ssh/assh.yml). launchd restarts ssh whenever
+	     it exits, e.g. after sleep or a network change; Tailscale SSH rebinds
+	     the stale sockets. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/ssh</string>
+		<string>-N</string>
+		<string>storm-dev-agent</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>15</integer>
+	<key>StandardErrorPath</key>
+	<string>{{ .chezmoi.homeDir }}/Library/Logs/storm-dev-agent.log</string>
+</dict>
+</plist>

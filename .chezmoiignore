@@ -2,4 +2,20 @@ README.md
 LICENSE
 .github
 comtrya
-aquaproj-aqua
+{{ if ne .chezmoi.os "darwin" }}
+# Mac-only, or read from 1Password (no op CLI on Linux).
+.Brewfile
+.aws
+.vim
+.vim/**
+.config/ghostty
+.config/zed
+.gnupg/gpg-agent.conf
+.ssh/assh.yml
+Library
+.local/bin/storm-dev-*
+{{ end }}
+{{ if eq .chezmoi.os "darwin" }}
+# OrbStack and docker login own the Mac's file.
+.docker
+{{ end }}

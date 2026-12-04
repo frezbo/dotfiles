@@ -24,7 +24,9 @@
 
 [core]
     excludesfile = ~/.gitignore
+{{- if eq .chezmoi.os "darwin" }}
 	sshCommand = /opt/homebrew/bin/touch-to-sign-ssh
+{{- end }}
 
 [rerere]
     enabled = true
@@ -34,5 +36,7 @@
 
 [includeIf "gitdir:~/.letta/"]
     path = ~/.letta/.gitconfig
+{{- if eq .chezmoi.os "darwin" }}
 [gpg]
 	program = /opt/homebrew/bin/touch-to-sign
+{{- end }}

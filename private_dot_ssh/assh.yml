@@ -12,6 +12,23 @@ hosts:
   "*.frezbo.lan":
     User: frezbo
     IdentityFile: ~/.ssh/unifi.pub
+  # Tailscale SSH into the storm dev VM; no key needed.
+  storm-dev:
+    User: frezbo
+  # Kept up by the dev.frezbo.storm-dev-agent LaunchAgent: forwards the YubiKey
+  # gpg-agent and the storm-dev-sk-agent ssh-agent to fixed paths on storm-dev,
+  # for Rex sessions. gpg on Fedora uses the agent socket under
+  # /run/user/1000/gnupg; the VM creates that directory at boot.
+  storm-dev-agent:
+    Hostname: storm-dev
+    HostKeyAlias: storm-dev
+    User: frezbo
+    RemoteForward:
+      - /run/user/1000/gnupg/S.gpg-agent /Users/archetype/.gnupg/S.gpg-agent.extra
+      - /home/frezbo/.ssh/agent.sock /Users/archetype/.ssh/storm-dev-agent.sock
+    ExitOnForwardFailure: yes
+    ServerAliveInterval: 15
+    ServerAliveCountMax: 3
   orb:
     Hostname: 127.0.0.1
     Port: 32222

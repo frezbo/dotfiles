@@ -1,0 +1,9 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/bin/sh
+# All image builds go to the BuildKit on storm; config.fish selects it with
+# BUILDX_BUILDER, since buildx's own default is kept per Docker endpoint.
+set -eu
+
+docker buildx inspect storm >/dev/null 2>&1 ||
+	docker buildx create --name storm --driver remote tcp://storm.goose-piano.ts.net:1234
+{{ end -}}

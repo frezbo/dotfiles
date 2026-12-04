@@ -1,0 +1,21 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Rex keeps its app settings in macOS defaults, not in init.lua (which holds
+# only bindings, actions and hosts). The plist also holds window frames and
+# caches, so only the chosen preferences are written; chezmoi reruns this
+# script whenever its contents change.
+set -eu
+
+d="defaults write com.superlogical.rex"
+$d Workspace.terminalFontPointSize -float 15
+$d Workspace.terminalStartupCommand -string /opt/homebrew/bin/fish
+$d Workspace.darkThemeID -string merino-dark
+$d Workspace.lightThemeID -string merino-light
+$d Workspace.tabStyle -string horizontal
+$d Workspace.sidebarPosition -string right
+$d Workspace.tabIconTintMode -string off
+$d Workspace.inactivePaneFadeMode -string both
+$d Workspace.usesStandardInactiveWindowPaneStyles -bool true
+$d Workspace.activityGrouping -string priority
+$d Workspace.activityGroupingResetToPriority -bool true
+{{ end -}}

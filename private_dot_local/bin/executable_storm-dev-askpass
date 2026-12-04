@@ -1,0 +1,10 @@
+#!/bin/sh
+# SSH_ASKPASS for storm-dev-sk-agent: ssh-agent calls this for the FIDO PIN
+# and for touch notices (SSH_ASKPASS_PROMPT=none). Nothing is stored.
+case "${SSH_ASKPASS_PROMPT:-}" in
+none)
+    osascript -e "display notification \"$1\" with title \"storm-dev ssh-agent\""
+    exit 0
+    ;;
+esac
+osascript -e "text returned of (display dialog \"$1\" with title \"storm-dev ssh-agent\" default answer \"\" with hidden answer)"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run by the dev.frezbo.storm-dev-sk-agent LaunchAgent: an ssh-agent that
+# holds only the YubiKey ed25519-sk GitHub key, forwarded to storm-dev by
+# storm-dev-agent. Homebrew's agent is used because it supports FIDO keys;
+# with no terminal attached, storm-dev-askpass asks for the PIN.
+set -eu
+
+sock=$HOME/.ssh/storm-dev-agent.sock
+rm -f "$sock"
+SSH_ASKPASS=$HOME/.local/bin/storm-dev-askpass SSH_ASKPASS_REQUIRE=force \
+    /opt/homebrew/bin/ssh-agent -D -a "$sock" &
+agent=$!
+# launchd restarts this script on exit; never leave an orphaned agent.
+trap 'kill "$agent" 2>/dev/null' EXIT
+
+while [ ! -S "$sock" ]; do
+    sleep 0.1
+done
+SSH_AUTH_SOCK=$sock /opt/homebrew/bin/ssh-add "$HOME/.ssh/git"
+wait "$agent"

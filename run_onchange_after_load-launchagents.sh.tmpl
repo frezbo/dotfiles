@@ -1,0 +1,17 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Reloads the LaunchAgents whenever their plists or scripts change:
+# {{ include "private_Library/LaunchAgents/dev.frezbo.storm-dev-sk-agent.plist.tmpl" | sha256sum }}
+# {{ include "private_Library/LaunchAgents/dev.frezbo.storm-dev-agent.plist.tmpl" | sha256sum }}
+# {{ include "private_dot_local/bin/executable_storm-dev-sk-agent" | sha256sum }}
+# {{ include "private_dot_ssh/assh.yml" | sha256sum }}
+set -eu
+
+# launchd runs plain ssh, which reads ~/.ssh/config, not assh.yml.
+/opt/homebrew/bin/assh config build > "$HOME/.ssh/config"
+
+for label in dev.frezbo.storm-dev-sk-agent dev.frezbo.storm-dev-agent; do
+    launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$label.plist"
+done
+{{ end -}}
