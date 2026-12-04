@@ -1,2 +1,7 @@
 [settings]
+{{- if eq .chezmoi.os "darwin" }}
 api_key = {{ onepasswordRead "op://Private/Wakatime API key/credential" "2UXWR3ANYREZVNQQR6FV5XDL2Q" }}
+{{- else }}
+# The key is placed once by hand (0600); there is no 1Password CLI on Linux.
+api_key_vault_cmd = cat {{ .chezmoi.homeDir }}/.config/wakatime/api_key
+{{- end }}

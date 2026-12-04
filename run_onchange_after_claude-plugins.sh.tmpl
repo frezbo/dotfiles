@@ -1,0 +1,14 @@
+#!/bin/sh
+# Claude Code plugins live in ~/.claude/plugins (shared by ~/.claude-work through its
+# symlinks), not in a file chezmoi can own, so install the missing ones by CLI.
+set -eu
+
+command -v claude >/dev/null || exit 0
+
+if ! claude plugin marketplace list --json | jq -e 'any(.[]; .name == "wakatime")' >/dev/null; then
+	claude plugin marketplace add https://github.com/wakatime/claude-code-wakatime.git
+fi
+
+if ! claude plugin list --json | jq -e 'any(.[]; .id == "claude-code-wakatime@wakatime")' >/dev/null; then
+	claude plugin install claude-code-wakatime@wakatime
+fi
